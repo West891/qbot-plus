@@ -89,13 +89,13 @@
     },
 
     assetAdd() {
-      const plus = document.querySelector("svg.icon-plus, use[href*='icon-plus'], use[xlink\\:href*='icon-plus']");
-      const fromIcon = plus && plus.closest("button, [role='button']");
-      if (fromIcon && isVisible(fromIcon)) return fromIcon;
-      for (const btn of document.querySelectorAll("button, [role='button']")) {
+      for (const btn of document.querySelectorAll(
+        ".OK1xf button, .OK1xf [role='button'], .ifu_i button, .ifu_i [role='button'], .Q02Z1 button, .Q02Z1 [role='button'], .asset-select__button, #asset-select--button button"
+      )) {
         if (!isVisible(btn)) continue;
+        if (typeof isAssetAddCandidate === "function" && !isAssetAddCandidate(btn)) continue;
         const r = btn.getBoundingClientRect();
-        if (r.top > 180 || r.left > innerWidth * 0.55 || r.width > 90) continue;
+        if (r.top > 180 || r.width > 90) continue;
         if (/plus|add/.test(svgRefs(btn)) || textOf(btn) === "+") return btn;
       }
       return null;
@@ -162,6 +162,10 @@
       critical: false,
       find: () => (typeof findAssetSelectPlusButtonRaw === "function" ? findAssetSelectPlusButtonRaw() : null),
     },
+    openTradesCount: {
+      critical: false,
+      find: () => global.QbotDom?.raw?.findOpenTradesCounterRaw?.() || null,
+    },
     investInput: {
       critical: true,
       find: () => (typeof findTradeInvestmentInputRaw === "function" ? findTradeInvestmentInputRaw() : null),
@@ -196,6 +200,15 @@
     } catch (e) {
       return null;
     }
+  }
+
+  function validPickFor(key, el) {
+    if (!el) return false;
+    if (key === "openTradesCount") return /^\d+$/.test(textOf(el));
+    if (key === "assetAdd" && typeof isAssetAddCandidate === "function") {
+      return isAssetAddCandidate(el);
+    }
+    return true;
   }
 
   // ——— Построение устойчивого CSS-селектора для элемента ———
@@ -260,6 +273,14 @@
   function settle(key, found) {
     const entry = CATALOG[key];
     if (!entry) return found;
+    const pick = readPicks()[key];
+    if (pick?.confirmed && pick.source === "pick") {
+      const el = queryPick(pick);
+      if (validPickFor(key, el)) {
+        setStatus(key, "picked");
+        return el;
+      }
+    }
     if (found) {
       setStatus(key, "ok");
       return found;
@@ -267,10 +288,9 @@
     const stage = global.__QBOT_ACCOUNT__?.stage;
     if (!stage || stage === "login") return found;
 
-    const pick = readPicks()[key];
     if (pick && pick.confirmed) {
       const el = queryPick(pick);
-      if (el) {
+      if (validPickFor(key, el)) {
         setStatus(key, pick.source === "auto" ? "auto" : "picked");
         return el;
       }
@@ -417,7 +437,10 @@
     } catch (e) {
       builtin = null;
     }
-    const el = builtin || queryPick(pick);
+    const saved = queryPick(pick);
+    const usableSaved = validPickFor(key, saved) ? saved : null;
+    const picked = pick?.confirmed && pick.source === "pick" ? usableSaved : null;
+    const el = picked || builtin || usableSaved;
     if (!el) return { ok: false };
     el.scrollIntoView({ block: "nearest", inline: "nearest" });
     const box = drawBox(el, label || key, !builtin && pick && !pick.confirmed ? "warn" : "ok");
@@ -432,6 +455,12 @@
       return el.closest("label, div")?.querySelector("input") || el;
     }
     if (key === "balance") return el;
+    if (key === "openTradesCount") {
+      for (let node = el, depth = 0; node && depth < 3; node = node.parentElement, depth++) {
+        if (/^\d+$/.test(textOf(node))) return node;
+      }
+      return el;
+    }
     return el.closest("button, a, [role='button']") || el;
   }
 

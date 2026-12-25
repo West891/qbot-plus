@@ -896,12 +896,6 @@ const normalizePairSymbolKey = (raw) =>
     getQbotSettings()["deal-otc"] === "ON" ? "ON" : "OFF"
   );
 
-const hasFloatingProfitLossOpenIndicator = () =>
-  QbotDom.hasFloatingProfitLossOpenIndicator();
-
-const isActivePairTabMatchingSymbol = (symbol) =>
-  QbotDom.isActivePairTabMatchingSymbol(symbol);
-
 const getOpenTradesCountNewUi = () => QbotDom.getOpenTradesCount();
 
 const hasOpenTradesPreventingNewDeal = () =>
@@ -1135,18 +1129,13 @@ function activeDeal(direction, symbol) {
       return;
     }
     const newCount = getOpenTradesCountNewUi();
-    const plOpen =
-      hasFloatingProfitLossOpenIndicator() &&
-      isActivePairTabMatchingSymbol(symbol);
-    const isOpen = (newCount !== null && newCount > 0) || plOpen;
+    const isOpen = newCount !== null && newCount > 0;
 
     if (isOpen) sawOpenTradesInNewUi = true;
     if (sawOpenTradesInNewUi && !isOpen) {
       onDealClosed();
       return;
     }
-    if (newCount !== null || plOpen) return;
-
     if (!sawOpenTradesInNewUi && Date.now() - dealOpenedAt >= expiryMs + 15000) {
       onDealClosed();
     }

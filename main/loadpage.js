@@ -290,20 +290,22 @@ const AUTO_PICK_MAX_PAIRS = 5;
 const AUTO_PICK_MIN_PAYOUT = 70;
 const AUTO_PICK_CLICK_DELAY_MS = 300;
 
-/** Кнопка «+» выбора актива: старая / #asset-select--button / svg.icon-plus */
+function isAssetAddCandidate(button) {
+  if (!button || !QbotDom.isVisible(button)) return false;
+  const label = [button.textContent, button.getAttribute("aria-label"), button.getAttribute("title")]
+    .filter(Boolean).join(" ").trim();
+  if (/депозит|пополн|deposit|top.?up|recharge|dep[oó]sito/i.test(label)) return false;
+  return true;
+}
+
+/** Кнопка «+» выбора актива рядом с вкладками валютных пар. */
 function findAssetSelectPlusButtonRaw() {
-  return (
-    document.querySelector(
-      "button.CAZSg.wupmB.BEz9j:has(svg.icon-plus)"
-    ) ||
-    document
-      .querySelector("button.CAZSg.wupmB.BEz9j svg.icon-plus")
-      ?.closest("button") ||
-    document.querySelector(".asset-select__button") ||
-    document.querySelector("#asset-select--button svg.icon-plus")?.closest("button") ||
-    document.querySelector(".ZRFGh button:has(svg.icon-plus)") ||
-    null
-  );
+  const known = [
+    ...document.querySelectorAll(".asset-select__button"),
+    ...document.querySelectorAll("#asset-select--button button:has(svg.icon-plus), #asset-select--button button:has(use[href*='plus'])"),
+    ...document.querySelectorAll(".OK1xf button:has(svg.icon-plus), .ifu_i button:has(svg.icon-plus), .Q02Z1 button:has(svg.icon-plus), .ZRFGh button:has(svg.icon-plus)"),
+  ];
+  return known.find(isAssetAddCandidate) || null;
 }
 
 function findAssetSelectPlusButton() {

@@ -119,7 +119,9 @@
   }
 
   function parseCount(text) {
-    const n = parseInt(String(text ?? "").replace(/\D/g, ""), 10);
+    const raw = String(text ?? "").trim();
+    if (!/^\d+$/.test(raw)) return null;
+    const n = Number(raw);
     return Number.isFinite(n) ? n : null;
   }
 
@@ -761,60 +763,52 @@
   }
 
   function isTradesCounterContext(el) {
-    let node = el;
-    for (let d = 0; node && d < 10; d++, node = node.parentElement) {
-      const t = (node.textContent || "").trim();
-      if (t.length > 0 && t.length < 180 && /trades|сделк/i.test(t)) return true;
+    let node = el.parentElement;
+    for (let d = 0; node && d < 2; d++, node = node.parentElement) {
+      const t = (node.textContent || "").replace(/\s+/g, " ").trim();
+      if (/^(?:open\s+trades|trades|открытые\s+сделки|сделки)\s*\d+$/i.test(t)) return true;
     }
-    return inZone(el, "sidebar");
+    return false;
   }
 
-  function getOpenTradesCount() {
-    for (const sel of selectorsFor("tradesCount")) {
-      for (const badge of document.querySelectorAll(sel)) {
-        const count = parseCount(badge.textContent);
-        if (count === null) continue;
-        if (isTradesCounterContext(badge)) return count;
-      }
-    }
-
-    const sidebarBadges = Array.from(
-      document.querySelectorAll("div, span")
-    ).filter((badge) => {
-      const t = (badge.textContent || "").trim();
-      if (!/^\d+$/.test(t)) return false;
-      try {
-        const r = badge.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && r.left > global.innerWidth * 0.45;
-      } catch (e) {
-        return false;
-      }
-    });
-    if (sidebarBadges.length) {
-      sidebarBadges.sort(
-        (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
-      );
-      const c = parseCount(sidebarBadges[0].textContent);
-      if (c !== null) return c;
-    }
-
+  function findOpenTradesCounterRaw() {
+    // A counter is only meaningful beside the Trades heading. Other numbers in
+    // the right panel include the investment, expiry and trade history.
     for (const block of document.querySelectorAll("div.Ih8nc.xpiuY, div.xpiuY.Ih8nc")) {
+      if (!isVisible(block)) continue;
       const head = block.querySelector(":scope > div:not(.fs593)");
-      if (!/^(trades|сделк)/i.test((head?.textContent || "").trim())) continue;
+      if (!/^(?:trades|сделки)$/i.test((head?.textContent || "").trim())) continue;
       const badge = block.querySelector(":scope > div.fs593");
-      const c = parseCount(badge?.textContent);
-      if (c !== null) return c;
+      const c = isVisible(badge) ? parseCount(badge.textContent) : null;
+      if (c !== null) return badge;
     }
 
     for (const row of document.querySelectorAll("div.xdogH")) {
+      if (!isVisible(row)) continue;
       for (const d of row.querySelectorAll(":scope > div")) {
         if (d.classList.contains("TU4aa")) continue;
-        if (!/^(сделк|trades)/i.test((d.textContent || "").trim())) continue;
-        const c = parseCount(row.querySelector(".TU4aa")?.textContent);
-        if (c !== null) return c;
+        if (!/^(?:сделки|trades)$/i.test((d.textContent || "").trim())) continue;
+        const badge = row.querySelector(".TU4aa");
+        const c = isVisible(badge) ? parseCount(badge.textContent) : null;
+        if (c !== null) return badge;
+      }
+    }
+
+    for (const sel of selectorsFor("tradesCount")) {
+      for (const badge of document.querySelectorAll(sel)) {
+        if (!isVisible(badge)) continue;
+        const count = parseCount(badge.textContent);
+        if (count === null) continue;
+        if (isTradesCounterContext(badge)) return badge;
       }
     }
     return null;
+  }
+
+  function getOpenTradesCount() {
+    const found = findOpenTradesCounterRaw();
+    const badge = global.QbotHeal ? global.QbotHeal.settle("openTradesCount", found) : found;
+    return badge ? parseCount(badge.textContent) : null;
   }
 
   function strategyStructuralPairTabs() {
@@ -941,9 +935,7 @@
 
   function hasOpenTradesPreventingNewDeal() {
     const c = getOpenTradesCount();
-    if (c !== null && c > 0) return true;
-    if (hasFloatingProfitLossOpenIndicator()) return true;
-    return false;
+    return c !== null && c > 0;
   }
 
   function closeAllPairTabs() {
@@ -1110,7 +1102,7 @@
     readSettingsBalance,
     readOpenHeaderBalance,
     readHeaderBalance,
-    raw: { findBalance, findUserMenu, findTradeDirectionButton },
+    raw: { findBalance, findUserMenu, findTradeDirectionButton, findOpenTradesCounterRaw },
     findSlogan,
     collectSloganElements,
     hideQuotexSlogan,
