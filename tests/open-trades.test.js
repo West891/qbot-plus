@@ -9,16 +9,17 @@ const healerSource = fs.readFileSync(path.join(__dirname, "../main/dom-healer.js
 function element(text, options = {}) {
   return {
     textContent: text,
+    childElementCount: 0,
     isConnected: true,
     parentElement: options.parent || null,
     classList: { contains: (name) => (options.classes || []).includes(name) },
-    getBoundingClientRect: () => ({ width: options.hidden ? 0 : 20, height: 20, left: 900 }),
+    getBoundingClientRect: () => ({ width: options.hidden ? 0 : 20, height: 20, left: options.left ?? 900, right: (options.left ?? 900) + 20, top: 400, bottom: 420 }),
     querySelector: (selector) => options.children?.[selector] || null,
-    querySelectorAll: () => [],
+    querySelectorAll: () => options.descendants || [],
   };
 }
 
-function resolve({ block, badges = [], otherNumbers = [], profit = [], manualBadge } = {}) {
+function resolve({ block, badges = [], otherNumbers = [], profit = [], manualBadge, headings = [] } = {}) {
   const document = {
     querySelector(selector) {
       return selector === "#manual-counter" ? manualBadge : null;
@@ -26,6 +27,7 @@ function resolve({ block, badges = [], otherNumbers = [], profit = [], manualBad
     querySelectorAll(selector) {
       if (selector.startsWith("div.Ih8nc")) return block ? [block] : [];
       if (selector === "div.xdogH") return [];
+      if (selector === "div, span, button") return headings;
       if (selector.includes("Pdqth")) return profit;
       if (selector === "div, span") return otherNumbers;
       if (["div.XWEvH", ".XWEvH", "div.fs593", ".TU4aa"].includes(selector)) return badges;
@@ -72,6 +74,11 @@ const block = element("Trades1", {
   children: { ":scope > div:not(.fs593)": element("Trades"), ":scope > div.fs593": builtin },
 });
 assert.equal(resolve({ block, manualBadge: element("0") }).getOpenTradesCount(), 0);
+
+const currentBadge = element("0", { left: 935 });
+const currentRow = element("Trades0", { descendants: [currentBadge] });
+const currentHeading = element("Trades", { parent: currentRow });
+assert.equal(resolve({ headings: [currentHeading] }).getOpenTradesCount(), 0);
 
 const label = element("Сделки1");
 assert.equal(resolve({ badges: [element("1", { parent: label })] }).hasOpenTradesPreventingNewDeal(), true);

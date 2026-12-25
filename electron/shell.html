@@ -3090,7 +3090,7 @@
     let domItems = null;
     let domSummary = null;
     let domAlertSig = "";
-    const DOM_KEYS = ["balance", "userMenu", "assetAdd", "openTradesCount", "investInput", "tradeUp", "tradeDown"];
+    const DOM_KEYS = ["balance", "userMenu", "assetAdd", "pairTabs", "openTradesCount", "investInput", "tradeUp", "tradeDown"];
 
     const LANG_KEY = "qbot_ui_lang";
     const LANG_NAMES = { ru: "Русский", en: "English", pt: "Português" };
@@ -3193,7 +3193,7 @@
         cust_err_missing: "Элемент сейчас не найден на странице — откройте нужный раздел.",
         dom_title: "Элементы страницы", dom_check: "Проверить элементы",
         dom_note: "Если бот не находит кнопку или поле, нажмите «Указать» и кликните по нему на странице слева — бот запомнит элемент.",
-        dom_el_balance: "Баланс", dom_el_userMenu: "Меню аккаунта", dom_el_assetAdd: "Кнопка «+» добавления пары", dom_el_openTradesCount: "Счётчик открытых сделок",
+        dom_el_balance: "Баланс", dom_el_userMenu: "Меню аккаунта", dom_el_assetAdd: "Кнопка «+» добавления пары", dom_el_pairTabs: "Блок валютных пар", dom_el_openTradesCount: "Счётчик открытых сделок",
         dom_el_investInput: "Поле суммы сделки", dom_el_tradeUp: "Кнопка «Вверх»", dom_el_tradeDown: "Кнопка «Вниз»",
         dom_state_ok: "Найден ботом", dom_state_auto: "Найден автопоиском", dom_state_picked: "Указан вами",
         dom_state_pending: "Нужно подтверждение", dom_state_missing: "Не найден",
@@ -3302,7 +3302,7 @@
         cust_err_missing: "The element is not on the page right now — open the right section.",
         dom_title: "Page elements", dom_check: "Check elements",
         dom_note: "If the robot can't find a button or field, press “Select” and click it on the page on the left — the robot will remember it.",
-        dom_el_balance: "Balance", dom_el_userMenu: "Account menu", dom_el_assetAdd: "“+” add pair button", dom_el_openTradesCount: "Open trades counter",
+        dom_el_balance: "Balance", dom_el_userMenu: "Account menu", dom_el_assetAdd: "“+” add pair button", dom_el_pairTabs: "Currency pair tabs", dom_el_openTradesCount: "Open trades counter",
         dom_el_investInput: "Trade amount field", dom_el_tradeUp: "“Up” button", dom_el_tradeDown: "“Down” button",
         dom_state_ok: "Found by the robot", dom_state_auto: "Found by auto-search", dom_state_picked: "Selected by you",
         dom_state_pending: "Needs confirmation", dom_state_missing: "Not found",
@@ -3411,7 +3411,7 @@
         cust_err_missing: "O elemento não está na página agora — abra a seção certa.",
         dom_title: "Elementos da página", dom_check: "Verificar elementos",
         dom_note: "Se o robô não encontrar um botão ou campo, clique em “Indicar” e depois nele na página à esquerda — o robô vai lembrar.",
-        dom_el_balance: "Saldo", dom_el_userMenu: "Menu da conta", dom_el_assetAdd: "Botão “+” de adicionar par", dom_el_openTradesCount: "Contador de operações abertas",
+        dom_el_balance: "Saldo", dom_el_userMenu: "Menu da conta", dom_el_assetAdd: "Botão “+” de adicionar par", dom_el_pairTabs: "Bloco de pares de moedas", dom_el_openTradesCount: "Contador de operações abertas",
         dom_el_investInput: "Campo do valor da operação", dom_el_tradeUp: "Botão “Para cima”", dom_el_tradeDown: "Botão “Para baixo”",
         dom_state_ok: "Encontrado pelo robô", dom_state_auto: "Encontrado pela busca automática", dom_state_picked: "Indicado por você",
         dom_state_pending: "Precisa de confirmação", dom_state_missing: "Não encontrado",

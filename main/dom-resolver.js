@@ -137,6 +137,8 @@
 
   function getPairTabName(tabEl) {
     if (!tabEl) return "";
+    const ownText = (tabEl.textContent || "").replace(/\s+/g, " ").trim();
+    if (/^[A-Z0-9]{2,8}\s*\/\s*[A-Z0-9]{2,8}(?:\s*\(OTC\))?$/i.test(ownText)) return ownText;
     for (const sel of selectorsFor("pairName")) {
       const t = tabEl.querySelector(sel)?.textContent?.trim();
       if (t && t.includes("/")) return t.replace(/\s+/g, " ");
@@ -802,6 +804,26 @@
         if (isTradesCounterContext(badge)) return badge;
       }
     }
+    // New Quotex layout uses changing class names for the small badge next to "Trades".
+    for (const heading of document.querySelectorAll("div, span, button")) {
+      if (!isVisible(heading)) continue;
+      if (!/^(?:trades|сделки)$/i.test((heading.textContent || "").trim())) continue;
+      if (!inZone(heading, "sidebar")) continue;
+      const labelRect = heading.getBoundingClientRect();
+      for (let row = heading.parentElement, depth = 0; row && depth < 3; row = row.parentElement, depth++) {
+        const badges = Array.from(row.querySelectorAll("div, span"))
+          .filter((el) => !el.childElementCount && isVisible(el) && parseCount(el.textContent) !== null)
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.left >= labelRect.right - 3 && r.left - labelRect.right < 100 &&
+              Math.abs((r.top + r.bottom) / 2 - (labelRect.top + labelRect.bottom) / 2) < 18;
+          });
+        if (badges.length) {
+          badges.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+          return badges[0];
+        }
+      }
+    }
     return null;
   }
 
@@ -811,21 +833,42 @@
     return badge ? parseCount(badge.textContent) : null;
   }
 
-  function strategyStructuralPairTabs() {
+  function strategyStructuralPairTabs(root = document) {
     const seen = new Set();
     const tabs = [];
-    for (const close of document.querySelectorAll("svg.icon-close-tiny")) {
+    for (const close of root.querySelectorAll("svg.icon-close-tiny")) {
       const tab = close.closest("div[id], div[class]");
       if (!tab || seen.has(tab) || !isValidPairTab(tab)) continue;
       seen.add(tab);
       tabs.push(tab);
     }
+    const tradePanelLeft = document.getElementById("trade-button")?.getBoundingClientRect().left || global.innerWidth * 0.82;
+    for (const leaf of root.querySelectorAll("div, span")) {
+      if (leaf.childElementCount || !isVisible(leaf)) continue;
+      if (!/^[A-Z0-9]{2,8}\s*\/\s*[A-Z0-9]{2,8}(?:\s*\(OTC\))?$/i.test((leaf.textContent || "").trim())) continue;
+      const r = leaf.getBoundingClientRect();
+      if (r.top < 30 || r.top > 180 || r.left >= tradePanelLeft) continue;
+      let tab = leaf;
+      for (let node = leaf.parentElement, depth = 0; node && node !== root && depth < 4; node = node.parentElement, depth++) {
+        const box = node.getBoundingClientRect();
+        if (box.width >= 70 && box.width <= 240 && box.height >= 24 && box.height <= 80 && box.right <= tradePanelLeft) {
+          tab = node;
+          break;
+        }
+      }
+      if (!seen.has(tab) && isValidPairTab(tab)) {
+        seen.add(tab);
+        tabs.push(tab);
+      }
+    }
     return tabs;
   }
 
-  function collectPairTabs() {
-    let tabs = strategySelectorsAll(selectorsFor("pairTab"), isValidPairTab);
-    if (!tabs.length) tabs = strategyStructuralPairTabs();
+  function collectPairTabsRaw(root = document) {
+    let tabs = root === document
+      ? strategySelectorsAll(selectorsFor("pairTab"), isValidPairTab)
+      : selectorsFor("pairTab").flatMap((sel) => Array.from(root.querySelectorAll(sel))).filter(isValidPairTab);
+    tabs = tabs.concat(strategyStructuralPairTabs(root));
 
     const byKey = new Map();
     for (const el of tabs) {
@@ -835,12 +878,30 @@
     const uniq = Array.from(byKey.values());
     if (uniq.length) return uniq;
 
-    return Array.from(document.querySelectorAll('[class*="__label--"]')).filter(
+    return Array.from(root.querySelectorAll('[class*="__label--"]')).filter(
       (el) => {
         const t = el.textContent.trim();
         return t.length >= 2 && /\//.test(t) && isVisible(el);
       }
     );
+  }
+
+  function findPairTabsContainerRaw() {
+    const tabs = collectPairTabsRaw();
+    if (!tabs.length) return null;
+    let parent = tabs[0].parentElement;
+    while (parent && parent !== document.body && !tabs.every((tab) => parent.contains(tab))) {
+      parent = parent.parentElement;
+    }
+    return parent && parent !== document.body ? parent : null;
+  }
+
+  function collectPairTabs() {
+    const raw = collectPairTabsRaw();
+    const builtin = findPairTabsContainerRaw();
+    const container = global.QbotHeal ? global.QbotHeal.settle("pairTabs", builtin) : builtin;
+    if (container && container !== builtin) return collectPairTabsRaw(container);
+    return raw;
   }
 
   function findTradeDirectionButton(direction) {
@@ -1102,7 +1163,7 @@
     readSettingsBalance,
     readOpenHeaderBalance,
     readHeaderBalance,
-    raw: { findBalance, findUserMenu, findTradeDirectionButton, findOpenTradesCounterRaw },
+    raw: { findBalance, findUserMenu, findTradeDirectionButton, findOpenTradesCounterRaw, findPairTabsContainerRaw },
     findSlogan,
     collectSloganElements,
     hideQuotexSlogan,

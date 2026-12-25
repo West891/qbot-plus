@@ -355,6 +355,7 @@ const DOM_LABELS = {
   balance: "Баланс",
   userMenu: "Меню аккаунта",
   assetAdd: "Кнопка «+» добавления пары",
+  pairTabs: "Блок валютных пар",
   openTradesCount: "Счётчик открытых сделок",
   investInput: "Поле суммы сделки",
   tradeUp: "Кнопка «Вверх»",

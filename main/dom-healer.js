@@ -166,6 +166,10 @@
       critical: false,
       find: () => global.QbotDom?.raw?.findOpenTradesCounterRaw?.() || null,
     },
+    pairTabs: {
+      critical: false,
+      find: () => global.QbotDom?.raw?.findPairTabsContainerRaw?.() || null,
+    },
     investInput: {
       critical: true,
       find: () => (typeof findTradeInvestmentInputRaw === "function" ? findTradeInvestmentInputRaw() : null),
@@ -455,6 +459,17 @@
       return el.closest("label, div")?.querySelector("input") || el;
     }
     if (key === "balance") return el;
+    if (key === "pairTabs") {
+      for (let node = el, depth = 0; node && depth < 7; node = node.parentElement, depth++) {
+        const r = node.getBoundingClientRect();
+        if (r.height > 130 || r.top > 180) continue;
+        const names = Array.from(node.querySelectorAll("div, span"))
+          .filter((child) => !child.childElementCount)
+          .filter((child) => /^[A-Z0-9]{2,8}\s*\/\s*[A-Z0-9]{2,8}(?:\s*\(OTC\))?$/i.test(textOf(child)));
+        if (names.length >= 2) return node;
+      }
+      return el.parentElement || el;
+    }
     if (key === "openTradesCount") {
       for (let node = el, depth = 0; node && depth < 3; node = node.parentElement, depth++) {
         if (/^\d+$/.test(textOf(node))) return node;

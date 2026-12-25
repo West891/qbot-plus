@@ -305,7 +305,37 @@ function findAssetSelectPlusButtonRaw() {
     ...document.querySelectorAll("#asset-select--button button:has(svg.icon-plus), #asset-select--button button:has(use[href*='plus'])"),
     ...document.querySelectorAll(".OK1xf button:has(svg.icon-plus), .ifu_i button:has(svg.icon-plus), .Q02Z1 button:has(svg.icon-plus), .ZRFGh button:has(svg.icon-plus)"),
   ];
-  return known.find(isAssetAddCandidate) || null;
+  const direct = known.find(isAssetAddCandidate);
+  if (direct) return direct;
+
+  const tradePanelLeft = document.getElementById("trade-button")?.getBoundingClientRect().left || innerWidth * 0.82;
+  const nearPairTabs = (button) => {
+    if (!isAssetAddCandidate(button)) return false;
+    const r = button.getBoundingClientRect();
+    return r.top >= 30 && r.top <= 180 && r.left >= 45 && r.right < tradePanelLeft &&
+      r.width >= 22 && r.width <= 72 && r.height >= 22 && r.height <= 72;
+  };
+  const hasPlus = (button) => {
+    const label = (button.textContent || "").trim();
+    return label === "+" || !!button.querySelector("svg.icon-plus, use[href*='plus'], use[xlink\\:href*='plus'], [aria-label='Add asset']");
+  };
+  const buttons = Array.from(document.querySelectorAll("button, [role='button']"));
+  const candidate = buttons.find((button) => nearPairTabs(button) && hasPlus(button));
+  if (candidate) return candidate;
+  for (const icon of document.querySelectorAll("svg.icon-plus, use[href*='plus'], use[xlink\\:href*='plus']")) {
+    const parent = icon.closest("button, [role='button']");
+    if (parent && nearPairTabs(parent)) return parent;
+    for (let node = icon.parentElement, depth = 0; node && depth < 3; node = node.parentElement, depth++) {
+      if (nearPairTabs(node)) return node;
+    }
+  }
+  for (const leaf of document.querySelectorAll("div, span")) {
+    if (leaf.childElementCount || (leaf.textContent || "").trim() !== "+") continue;
+    for (let parent = leaf.parentElement, depth = 0; parent && depth < 3; parent = parent.parentElement, depth++) {
+      if (nearPairTabs(parent)) return parent;
+    }
+  }
+  return null;
 }
 
 function findAssetSelectPlusButton() {
